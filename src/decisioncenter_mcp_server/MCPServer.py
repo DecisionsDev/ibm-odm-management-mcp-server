@@ -114,6 +114,7 @@ class MCPServer:
         "TRACE": False, "TRACES_DIR": False, "TRACES_MAXSIZE": False,
         "STARTUP_RETRIES_COUNT": False, "STARTUP_RETRIES_PERIOD": False, "RUNNING_IN_POD": False,
         "JWKS_TTL": False, "TOKEN_DEFAULT_TTL": False, "TOKEN_MAX_TTL": False,
+        "SCHEME": False,
     }
 
     JWKS_TTL:int          = int(os.getenv("JWKS_TTL",          3600))
