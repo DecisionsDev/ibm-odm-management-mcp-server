@@ -1,6 +1,9 @@
 # Remote Tool Filtering
 
-When the MCP server runs remotely, different clients often need different subsets of tools. Rather than running multiple server instances, you can adjust which tools are published **per connection** by sending filtering options in the HTTP request — either as a query parameter or as custom headers.
+When the MCP server runs remotely, different users often need different subsets of tools. Rather than running multiple server instances, you can adjust which tools are published **per connection** by sending filtering options in the HTTP request — either as a query parameter or as custom headers.
+
+However, a user can have more tools published only if the MCP server uses the user's credentials to connect to ODM.
+Otherwise, if the MCP server connects to ODM with its own credentials, then it is only permitted to have fewer tools published, because it is not possible to check if a user should have access to the tools requested since the role of the user is unknown.
 
 This page shows two examples:
 1. [Basic: select a profile with a query parameter](#1-basic-select-a-profile-with-a-query-parameter)

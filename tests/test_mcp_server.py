@@ -1796,9 +1796,26 @@ def test_get_effective_tool_options_headers(server):
         server._current_request.reset(token)
 
 
+def test_get_effective_tool_options_tool_profile_all_does_not_override_server_default(server):
+    """X-Tool-Profile: all does not override server default essential_tools=True if the server is not using users credentials"""
+    MCPServer.use_user_credentials = Mock(return_value=False)
+    server.transport = "streamable-http"
+    server.essential_tools = True
+
+    req = _make_dummy_request(headers={"X-Tool-Profile": "all"})
+    token = server._current_request.set(req)
+    try:
+        _, _, _, essential, _ = server.get_effective_tool_options()
+        assert essential is True
+    finally:
+        server._current_request.reset(token)
+
 def test_get_effective_tool_options_tool_profile_all_overrides_server_default(server):
     """X-Tool-Profile: all overrides server default essential_tools=True."""
+    MCPServer.use_user_credentials = Mock(return_value=True)
+    server.transport = "streamable-http"
     server.essential_tools = True
+
     req = _make_dummy_request(headers={"X-Tool-Profile": "all"})
     token = server._current_request.set(req)
     try:
@@ -1810,6 +1827,10 @@ def test_get_effective_tool_options_tool_profile_all_overrides_server_default(se
 
 def test_get_effective_tool_options_query_param_tools(server):
     """Query parameter ?tools=essentials and ?tools=all configure essential_tools."""
+    MCPServer.use_user_credentials = Mock(return_value=True)
+    server.transport = "streamable-http"
+    server.essential_tools = True
+
     req_essentials = _make_dummy_request(query_params={"tools": "essentials"})
     token = server._current_request.set(req_essentials)
     try:
@@ -1818,12 +1839,52 @@ def test_get_effective_tool_options_query_param_tools(server):
     finally:
         server._current_request.reset(token)
 
-    server.essential_tools = True
     req_all = _make_dummy_request(query_params={"tools": "all"})
     token = server._current_request.set(req_all)
     try:
         _, _, _, essential, _ = server.get_effective_tool_options()
         assert essential is False
+    finally:
+        server._current_request.reset(token)
+
+
+def test_get_effective_tool_options_using_users_credentials(server):
+    """Query parameter ?tools=essentials and ?tools=all configure essential_tools."""
+    server.transport = "streamable-http"
+    server.tools = ["toola", "toolb"]
+    server.no_tools = ["toold"]
+
+    req = _make_dummy_request(headers={"X-Tools":    "toolb, toolc",
+                                                       "X-No-Tools": "toole, toolf"})
+
+    MCPServer.use_user_credentials = Mock(return_value=True)
+    token = server._current_request.set(req)
+    try:
+        _, tools, no_tools, _, _ = server.get_effective_tool_options()
+        # the requested tools and no_tools are effective
+        assert set(tools)    == {"toolb", "toolc"}
+        assert set(no_tools) == {"toole", "toolf"}
+    finally:
+        server._current_request.reset(token)
+
+
+def test_get_effective_tool_options_NOT_using_users_credentials(server):
+    """Query parameter ?tools=essentials and ?tools=all configure essential_tools."""
+    server.transport = "streamable-http"
+    server.tools = ["toola", "toolb"]
+    server.no_tools = ["toold"]
+
+    req = _make_dummy_request(headers={"X-Tools":    "toolb, toolc",
+                                                       "X-No-Tools": "toole, toolf"})
+
+    MCPServer.use_user_credentials = Mock(return_value=False)
+    token = server._current_request.set(req)
+    try:
+        _, tools, no_tools, _, _ = server.get_effective_tool_options()
+        # tools is the intersection of the requested tools and the default tools
+        assert set(tools)    == {"toolb"}
+        # no_tools is the union of the requested no_tools and the default no_tools
+        assert set(no_tools) == {"toold", "toole", "toolf"}
     finally:
         server._current_request.reset(token)
 

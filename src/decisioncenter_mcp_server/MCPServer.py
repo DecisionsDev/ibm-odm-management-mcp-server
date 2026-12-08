@@ -454,13 +454,13 @@ class MCPServer:
                     return False
             return default
 
-        def _parse_list_header(header_name: str) -> list[str] | None:
+        def _parse_list_header(header_name: str) -> list[str]:
             val = request.headers.get(header_name) if hasattr(request, "headers") else None
             if isinstance(val, str):
                 return [t for t in re.split(r"[\s,;]+", val.lower()) if t]
             return []
 
-        tags = tools = no_tools = essential_tools = None
+        essential_tools = None
 
         # Resolve essential_tools overrides (header and query parameter)
         if hasattr(request, "headers"):
@@ -474,11 +474,25 @@ class MCPServer:
         no_tools = _parse_list_header("x-no-tools")
         tags = _parse_list_header("x-tags")
 
+        # when running in remote mode without the user's credentials, the role of the user cannot be assessed
+        # so it is safer to only permit to remove tools, and not to add more tools than the MCP server publishes by default
+        if self.transport != "stdio" and not self.use_user_credentials():
+            # prevent from having ALL the tools if only the ESSENTIAL tools are publisheed by default
+            if essential_tools == False and default_essential_tools == True:
+                essential_tools = default_essential_tools
+
+            # intersection of lists
+            if tools != default_tools:   tools = list(set(tools) & set(default_tools))
+            if tags  != default_tags:    tags  = list(set(tags)  & set(default_tags))
+
+            # union of lists
+            if no_tools != default_no_tools:   no_tools = list(set(no_tools).union(default_no_tools))
+
         msg_client_filtering: str = \
             ("" if essential_tools is None or essential_tools == default_essential_tools else f" Tool_profile={'ESSENTIAL' if essential_tools else 'ALL'}") + \
-            ("" if tools           == default_tools           else f" tools={tools}") + \
-            ("" if no_tools        == default_no_tools        else f" no_tools={no_tools}") + \
-            ("" if tags            == default_tags            else f" tags={tags}")
+            ("" if set(tools)    == set(default_tools)    else f" tools={tools}") + \
+            ("" if set(no_tools) == set(default_no_tools) else f" no_tools={no_tools}") + \
+            ("" if set(tags)     == set(default_tags)     else f" tags={tags}")
 
         return tags if tags else default_tags, \
                tools if tools else default_tools, \
