@@ -2,8 +2,13 @@
 
 When the MCP server runs remotely, different users often need different subsets of tools. Rather than running multiple server instances, you can adjust which tools are published **per connection** by sending filtering options in the HTTP request — either as a query parameter or as custom headers.
 
-However, a user can have more tools published only if the MCP server uses the user's credentials to connect to ODM.
-Otherwise, if the MCP server connects to ODM with its own credentials, then it is only permitted to have fewer tools published, because it is not possible to check if a user should have access to the tools requested since the role of the user is unknown.
+However, the MCP server can run remotely in two modes: either using the users credentials (MCP OAuth) or not:
+
+- When using MCP OAuth, the MCP servers receives users credentials and impersonates them when connecting to ODM.
+It is then able to assess the ODM roles of each user, and filter out tools that users should not have access to. So a user can configure the MCP client to have **more tools** published.
+
+- When **NOT** using MCP OAuth, the MCP server is unable to check the ODM roles of users as it does not receive the users credentials (and uses its own credentials instead to connect to ODM).
+Therefore in that mode if a user configures the MCP client to change the list of tools published, it is only be permitted to have **fewer tools**, not more.
 
 This page shows two examples:
 1. [Basic: select a profile with a query parameter](#1-basic-select-a-profile-with-a-query-parameter)
